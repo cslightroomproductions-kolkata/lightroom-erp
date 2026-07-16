@@ -3,8 +3,129 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model Client {
+  id        Int       @id @default(autoincrement())
+  name      String
+  phone     String    @unique
+  email     String?
+  address   String?
+  city      String?
+  state     String?
+  pincode   String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+}
+
+model ServiceCategory {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  packages    Package[]
+}
+
+model Package {
+  id                Int             @id @default(autoincrement())
+  name              String
+  serviceCategoryId Int
+  price             Float
+  coverage          String?
+  photographers     Int             @default(1)
+  videographers     Int             @default(0)
+  editors           Int             @default(0)
+  drone             Boolean         @default(false)
+  preWedding        Boolean         @default(false)
+  albumSize         String?
+  albumSheets       Int?
+  editedPhotos      Int?
+  cinematicFilm     String?
+  teaser            Boolean         @default(false)
+  reels             Int             @default(0)
+  coffeeBook        Boolean         @default(false)
+  frames            Int             @default(0)
+  usb               Boolean         @default(false)
+  giftBox           Boolean         @default(false)
+  cloudBackup       Boolean         @default(false)
+  deliveryDays      Int?
+  description       String?
+  isActive          Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+  bookings          Booking[]
+  serviceCategory   ServiceCategory @relation(fields: [serviceCategoryId], references: [id])
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  eventType   String
+  eventDate   DateTime
+  venue       String
+  totalAmount Float
+  advancePaid Float         @default(0)
+  dueAmount   Float
+  status      BookingStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  clientId    Int
+  packageId   Int?
+  assignments Assignment[]
+  client      Client        @relation(fields: [clientId], references: [id])
+  package     Package?      @relation(fields: [packageId], references: [id])
+  payments    Payment[]
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  amount    Float
+  method    String
+  note      String?
+  status    PaymentStatus @default(PENDING)
+  paidAt    DateTime      @default(now())
+  bookingId Int
+  booking   Booking       @relation(fields: [bookingId], references: [id])
+}
+
+model Assignment {
+  id             Int          @id @default(autoincrement())
+  bookingId      Int
+  photographerId Int
+  booking        Booking      @relation(fields: [bookingId], references: [id])
+  Photographer   Photographer @relation(fields: [photographerId], references: [id])
+}
+
+model Expense {
+  id       Int      @id @default(autoincrement())
+  title    String
+  amount   Float
+  category String
+  date     DateTime @default(now())
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole
+  createdAt DateTime @default(now())
+}
+
+model Photographer {
+  id             Int          @id @default(autoincrement())
+  name           String
+  phone          String
+  email          String?
+  address        String?
+  specialization String?
+  createdAt      DateTime     @default(now())
+  Assignment     Assignment[]
 }
 
 enum BookingStatus {
@@ -25,201 +146,4 @@ enum UserRole {
   MANAGER
   PHOTOGRAPHER
   EDITOR
-}
-
-model Client {
-  id      Int     @id @default(autoincrement())
-  name    String
-  phone   String  @unique
-  email   String?
-  address String?
-  city    String?
-  state   String?
-  pincode String?
-  notes   String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  bookings Booking[]
-}
-
-model ServiceCategory {
-  id Int @id @default(autoincrement())
-
-  name String @unique
-
-  slug String @unique
-
-  description String?
-
-  isActive Boolean @default(true)
-
-  createdAt DateTime @default(now())
-
-  packages Package[]
-}
-
-model Package {
-  id Int @id @default(autoincrement())
-
-  name String
-
-  serviceCategoryId Int
-
-  serviceCategory ServiceCategory @relation(fields: [serviceCategoryId], references: [id])
-
-  price Float
-
-  coverage String?
-
-  photographers Int @default(1)
-
-  videographers Int @default(0)
-
-  editors Int @default(0)
-
-  drone Boolean @default(false)
-
-  preWedding Boolean @default(false)
-
-  albumSize String?
-
-  albumSheets Int?
-
-  editedPhotos Int?
-
-  cinematicFilm String?
-
-  teaser Boolean @default(false)
-
-  reels Int @default(0)
-
-  coffeeBook Boolean @default(false)
-
-  frames Int @default(0)
-
-  usb Boolean @default(false)
-
-  giftBox Boolean @default(false)
-
-  cloudBackup Boolean @default(false)
-
-  deliveryDays Int?
-
-  description String?
-
-  isActive Boolean @default(true)
-
-  createdAt DateTime @default(now())
-
-  bookings Booking[]
-}
-
-model Booking {
-  id Int @id @default(autoincrement())
-
-  eventType String
-
-  eventDate DateTime
-
-  venue String
-
-  totalAmount Float
-
-  advancePaid Float @default(0)
-
-  dueAmount Float
-
-  status BookingStatus @default(PENDING)
-
-  createdAt DateTime @default(now())
-
-  updatedAt DateTime @updatedAt
-
-  clientId Int
-
-  client Client @relation(fields: [clientId], references: [id])
-
-  packageId Int?
-
-  package Package? @relation(fields: [packageId], references: [id])
-
-  payments Payment[]
-
-  assignments Assignment[]
-}
-
-model Payment {
-  id Int @id @default(autoincrement())
-
-  amount Float
-
-  method String
-
-  note String?
-
-  status PaymentStatus @default(PENDING)
-
-  paidAt DateTime @default(now())
-
-  bookingId Int
-
-  booking Booking @relation(fields: [bookingId], references: [id])
-}
-
-model Photographer {
-  id Int @id @default(autoincrement())
-
-  name String
-
-  phone String
-
-  email String?
-
-  address String?
-
-  specialization String?
-
-  createdAt DateTime @default(now())
-
-  assignments Assignment[]
-}
-
-model Assignment {
-  id Int @id @default(autoincrement())
-
-  bookingId Int
-
-  photographerId Int
-
-  booking Booking @relation(fields: [bookingId], references: [id])
-
-  photographer Photographer @relation(fields: [photographerId], references: [id])
-}
-
-model Expense {
-  id Int @id @default(autoincrement())
-
-  title String
-
-  amount Float
-
-  category String
-
-  date DateTime @default(now())
-}
-
-model User {
-  id Int @id @default(autoincrement())
-
-  name String
-
-  email String @unique
-
-  password String
-
-  role UserRole
-
-  createdAt DateTime @default(now())
 }
